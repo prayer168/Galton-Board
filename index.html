@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高爾頓板互動教材 ｜ 探討結構變因對小球落點分布之影響</title>
+<style>
+:root{
+  --bg:#0f1626; --bg2:#16203a; --panel:#1b2740; --panel2:#22314f;
+  --ink:#eaf1ff; --muted:#9fb2d4; --line:#2c3c5e;
+  --brand:#3ea6ff; --brand2:#5ee0c8; --accent:#ffd166; --pink:#ff6b9d;
+  --good:#43d39e; --warn:#ffb454; --bad:#ff6b6b;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:radial-gradient(1200px 700px at 80% -10%,#1b2a4d 0%,var(--bg) 55%) fixed;
+  color:var(--ink); line-height:1.7; -webkit-font-smoothing:antialiased;
+}
+a{color:var(--brand)}
+h1,h2,h3{line-height:1.25;margin:0 0 .4em}
+.wrap{max-width:1200px;margin:0 auto;padding:0 18px}
+
+/* Header / Nav */
+header.top{
+  position:sticky;top:0;z-index:50;backdrop-filter:blur(10px);
+  background:linear-gradient(180deg,rgba(15,22,38,.92),rgba(15,22,38,.78));
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:12px;padding:12px 0}
+.logo{width:40px;height:40px;flex:0 0 auto}
+.brand h1{font-size:1.15rem;margin:0;letter-spacing:.5px}
+.brand .sub{font-size:.72rem;color:var(--muted);font-weight:400}
+nav.tabs{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:10px}
+nav.tabs button{
+  border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  padding:8px 14px;border-radius:999px;cursor:pointer;font-size:.9rem;font-weight:600;
+  transition:.18s; font-family:inherit;
+}
+nav.tabs button:hover{color:var(--ink);border-color:var(--brand)}
+nav.tabs button.active{background:linear-gradient(135deg,var(--brand),#2a7fd6);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(62,166,255,.35)}
+
+section.page{display:none;padding:34px 0 80px;animation:fade .4s ease}
+section.page.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.kicker{display:inline-block;font-size:.78rem;letter-spacing:2px;color:var(--brand2);font-weight:700;text-transform:uppercase}
+.lead{color:var(--muted);font-size:1.05rem;max-width:780px}
+.card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:16px}
+.cols-2{grid-template-columns:repeat(2,1fr)}
+.cols-3{grid-template-columns:repeat(3,1fr)}
+.cols-4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.cols-2,.cols-3,.cols-4{grid-template-columns:1fr}}
+
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:4px 10px;border-radius:999px}
+.badge{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:6px}
+.badge.b1{background:rgba(62,166,255,.16);color:#8fcdff}
+.badge.b2{background:rgba(94,224,200,.16);color:#7ff0d8}
+.badge.b3{background:rgba(255,209,102,.16);color:#ffdf94}
+.badge.b4{background:rgba(255,107,157,.16);color:#ffa6c4}
+
+.btn{font-family:inherit;cursor:pointer;border:none;border-radius:10px;padding:10px 16px;font-weight:700;font-size:.92rem;transition:.15s}
+.btn.primary{background:linear-gradient(135deg,var(--brand),#2a7fd6);color:#fff}
+.btn.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--brand)}
+.btn.mini{padding:6px 12px;font-size:.82rem;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+.hero h2{font-size:2.1rem;background:linear-gradient(135deg,#fff,#a9c7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.metaline{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.heroart{position:relative;min-height:300px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:linear-gradient(180deg,#0c1426,#101d36)}
+
+/* goals */
+.goal{position:relative;overflow:hidden}
+.goal .num{font-size:2.4rem;font-weight:800;opacity:.18;position:absolute;top:6px;right:14px}
+.goal h3{font-size:1.05rem}
+.goal p{color:var(--muted);font-size:.92rem;margin:0}
+
+/* framework diagram */
+.framework{display:flex;flex-direction:column;align-items:center;gap:0}
+.fwbox{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 18px;text-align:center;max-width:520px;width:100%}
+.fwbox.head{background:linear-gradient(135deg,var(--brand),#2a7fd6);border-color:transparent;color:#fff;font-weight:700}
+.fwarrow{width:2px;height:22px;background:var(--line)}
+.fwrow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%}
+@media(max-width:760px){.fwrow{grid-template-columns:1fr 1fr}}
+.fwleaf{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-size:.82rem}
+.fwleaf b{display:block;color:var(--brand2);font-size:.88rem;margin-bottom:3px}
+
+/* Simulator layout */
+.simwrap{display:grid;grid-template-columns:280px 1fr 300px;gap:16px;align-items:start}
+@media(max-width:1100px){.simwrap{grid-template-columns:1fr;}}
+.controls .group{margin-bottom:16px}
+.controls label{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:6px;font-weight:600}
+.controls label b{color:var(--brand2)}
+.controls select,.controls input[type=range]{width:100%}
+.controls select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px;font-family:inherit;font-size:.9rem}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:var(--line);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--brand);cursor:pointer;border:3px solid #0f1626;box-shadow:0 0 0 1px var(--brand)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--brand);cursor:pointer;border:3px solid #0f1626}
+.seg{display:flex;gap:4px;background:var(--bg2);padding:4px;border-radius:10px;border:1px solid var(--line)}
+.seg button{flex:1;border:none;background:transparent;color:var(--muted);padding:7px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:.82rem;font-weight:600}
+.seg button.on{background:var(--brand);color:#fff}
+
+.stagebox{background:linear-gradient(180deg,#0a1120,#0d1830);border:1px solid var(--line);border-radius:var(--radius);padding:10px;box-shadow:var(--shadow)}
+#simCanvas{display:block;width:100%;height:auto;border-radius:10px;background:#070d18;touch-action:none}
+.simbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+
+.statcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.statcard .t{font-size:.78rem;color:var(--muted)}
+.statcard .v{font-size:1.5rem;font-weight:800}
+.statcard .v small{font-size:.8rem;font-weight:600;color:var(--muted)}
+#hist{display:block;width:100%;height:auto;background:#0a1120;border:1px solid var(--line);border-radius:10px}
+
+/* principle interactive */
+.pascal{display:flex;flex-direction:column;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.prow{display:flex;gap:8px;justify-content:center}
+.pcell{min-width:38px;text-align:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 4px;font-weight:700;font-size:.85rem;transition:.2s}
+.pcell.hot{background:linear-gradient(135deg,var(--brand),#2a7fd6);border-color:transparent;color:#fff;transform:scale(1.06)}
+
+/* experiments */
+.exp{border-left:4px solid var(--brand)}
+.exp.g1{border-color:var(--brand)} .exp.g2{border-color:var(--brand2)}
+.exp.g3{border-color:var(--accent)} .exp.g4{border-color:var(--pink)}
+.exp h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.exp .vrow{display:grid;grid-template-columns:120px 1fr;gap:8px;font-size:.9rem;padding:7px 0;border-top:1px dashed var(--line)}
+.exp .vrow span:first-child{color:var(--muted);font-weight:600}
+.tag{font-size:.74rem;background:var(--bg2);border:1px solid var(--line);padding:2px 8px;border-radius:6px;color:var(--brand2)}
+
+/* data table */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:.85rem;min-width:640px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+th{background:var(--panel2);color:var(--brand2);position:sticky;top:0}
+td input{width:54px;background:#0a1120;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:5px;text-align:center;font-family:inherit}
+td.calc{background:var(--bg2);font-weight:700;color:var(--accent)}
+tr.sumrow td{background:var(--panel2);font-weight:700}
+
+.note{background:rgba(62,166,255,.08);border:1px solid rgba(62,166,255,.3);border-radius:12px;padding:14px 16px;font-size:.92rem}
+.note.warn{background:rgba(255,180,84,.08);border-color:rgba(255,180,84,.3)}
+ul.clean{list-style:none;padding:0;margin:0}
+ul.clean li{padding:8px 0 8px 26px;position:relative;border-top:1px dashed var(--line)}
+ul.clean li:before{content:"▸";position:absolute;left:6px;color:var(--brand)}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px;font-size:.9rem}
+.kv .k{color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:.85rem;text-align:center}
+.ref{font-size:.85rem;color:var(--muted)}
+.ref a{word-break:break-all}
+.hl{color:var(--accent);font-weight:700}
+.center{text-align:center}
+.spacer{height:18px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(40px);background:var(--brand);color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;box-shadow:var(--shadow);opacity:0;transition:.3s;z-index:100;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" fill="none">
+        <rect width="48" height="48" rx="11" fill="#16203a"/>
+        <circle cx="24" cy="9" r="2.4" fill="#5ee0c8"/>
+        <circle cx="17" cy="18" r="2.4" fill="#3ea6ff"/><circle cx="31" cy="18" r="2.4" fill="#3ea6ff"/>
+        <circle cx="11" cy="27" r="2.4" fill="#3ea6ff"/><circle cx="24" cy="27" r="2.4" fill="#3ea6ff"/><circle cx="37" cy="27" r="2.4" fill="#3ea6ff"/>
+        <rect x="9" y="35" width="5" height="7" rx="1" fill="#ffd166"/>
+        <rect x="16" y="32" width="5" height="10" rx="1" fill="#ffd166"/>
+        <rect x="23" y="30" width="5" height="12" rx="1" fill="#ff6b9d"/>
+        <rect x="30" y="33" width="5" height="9" rx="1" fill="#ffd166"/>
+        <rect x="37" y="36" width="2" height="6" rx="1" fill="#ffd166"/>
+      </svg>
+      <div>
+        <h1>高爾頓板互動教材</h1>
+        <div class="sub">探討結構變因對小球落點分布之影響 ｜ 國小自然科 · 物理科</div>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="home" class="active">🏠 研究總覽</button>
+      <button data-tab="sim">🔬 互動模擬器</button>
+      <button data-tab="principle">📐 科學原理</button>
+      <button data-tab="experiments">🧪 實驗設計</button>
+      <button data-tab="data">📊 資料記錄</button>
+      <button data-tab="conclusion">📚 結論與延伸</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ============ HOME ============ -->
+<section class="page active" id="home">
+  <div class="hero">
+    <div>
+      <h2>從「隨機」中找出「規律」</h2>
+      <p class="lead">高爾頓板是一種能觀察「隨機中出現規律」的裝置。小球從上方落下、不斷碰撞釘子，最後落入下方收集槽。當小球夠多時，常出現<strong>中間多、兩側少</strong>的鐘形分布。本教材讓你親手調整釘子排列、間距、傾斜角度與收集槽，觀察分布如何改變。</p>
+      <div class="metaline">
+        <span class="pill">📚 適合年級：國小五、六年級</span>
+        <span class="pill">⚛️ 建議科別：物理科</span>
+        <span class="pill">🔗 對應單元：力與運動 · 摩擦力 · 資料分析與統計</span>
+      </div>
+      <button class="btn primary" onclick="go('sim')">▶ 開始互動模擬</button>
+      <button class="btn ghost" onclick="go('principle')">了解科學原理</button>
+    </div>
+    <div class="heroart"><canvas id="heroCanvas"></canvas></div>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="card">
+    <span class="kicker">研究動機</span>
+    <p>生活中有許多看似隨機的現象——夜市彈珠台、抽獎機、球的滾動與落點。單一次結果很難預測，但<strong>重複很多次</strong>後常會出現規律。本研究想探討：高爾頓板的<span class="hl">結構設計</span>是否會影響小球落點分布？哪些結構會讓小球集中在中間？哪些會造成左右偏移？我們不只看小球受重力下落，也探討碰撞釘子後的路徑改變、與板面摩擦、板子傾斜角度等因素，屬於「力與運動」的探究。</p>
+  </div>
+
+  <div class="spacer"></div>
+  <span class="kicker">四大研究目的</span>
+  <div class="grid cols-4" style="margin-top:12px">
+    <div class="card goal"><div class="num">1</div><span class="badge b1">釘子排列</span><h3>排列方式</h3><p>探討不同釘子排列（三角形 vs 直列、對稱 vs 不對稱）對落點分布的影響。</p></div>
+    <div class="card goal"><div class="num">2</div><span class="badge b2">釘子間距</span><h3>釘子間距</h3><p>探討水平釘距與垂直排距不同時，分布的集中程度如何改變。</p></div>
+    <div class="card goal"><div class="num">3</div><span class="badge b3">傾斜角度</span><h3>板子角度</h3><p>探討板面前後與左右傾斜時，小球落點是否左右偏移。</p></div>
+    <div class="card goal"><div class="num">4</div><span class="badge b4">收集槽</span><h3>收集槽設計</h3><p>探討收集槽數量與寬度對落點記錄與分布判讀的影響。</p></div>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="card">
+    <span class="kicker">圖 1 · 研究架構圖</span>
+    <div class="spacer"></div>
+    <div class="framework">
+      <div class="fwbox head">探討高爾頓板結構變因對小球落點分布之影響</div>
+      <div class="fwarrow"></div>
+      <div class="fwbox">操縱變因：四大結構設計</div>
+      <div class="fwarrow"></div>
+      <div class="fwrow">
+        <div class="fwleaf"><b>釘子排列</b>三角/直列<br>對稱/不對稱</div>
+        <div class="fwleaf"><b>釘子間距</b>水平釘距<br>垂直排距</div>
+        <div class="fwleaf"><b>傾斜角度</b>前後角度<br>左右傾斜</div>
+        <div class="fwleaf"><b>收集槽</b>槽數量<br>槽寬度</div>
+      </div>
+      <div class="fwarrow"></div>
+      <div class="fwbox">應變變因：各收集槽小球數量 → 中間集中比例、左右偏移比例、分布範圍</div>
+      <div class="fwarrow"></div>
+      <div class="fwbox">控制變因：小球種類 · 釋放高度與位置 · 每組球數 · 板子材質</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SIMULATOR ============ -->
+<section class="page" id="sim">
+  <span class="kicker">核心互動 · 真實物理模擬</span>
+  <h2 style="margin-bottom:4px">高爾頓板模擬實驗室</h2>
+  <p class="lead" style="margin-bottom:18px">調整左側的結構變因，按「釋放小球」觀察落點分布。右側即時統計<strong>中間集中比例</strong>與<strong>左右偏移</strong>，並疊上理想鐘形曲線比較。</p>
+
+  <div class="simwrap">
+    <!-- controls -->
+    <div class="card controls">
+      <div class="group">
+        <label>釘子排列方式</label>
+        <select id="cArrange">
+          <option value="tri">三角形交錯排列（對稱）</option>
+          <option value="straight">直列對齊排列</option>
+          <option value="asymR">不對稱：右側較密</option>
+          <option value="asymL">不對稱：左側較密</option>
+        </select>
+      </div>
+      <div class="group">
+        <label>水平釘距 <b id="vHspace">1.5 cm</b></label>
+        <input type="range" id="cHspace" min="1" max="2.4" step="0.1" value="1.5">
+      </div>
+      <div class="group">
+        <label>垂直排距 <b id="vVspace">2.0 cm</b></label>
+        <input type="range" id="cVspace" min="1.5" max="2.6" step="0.1" value="2.0">
+      </div>
+      <div class="group">
+        <label>釘子排數 <b id="vRows">12 排</b></label>
+        <input type="range" id="cRows" min="6" max="14" step="1" value="12">
+      </div>
+      <div class="group">
+        <label>板面前後角度 <b id="vTilt">90°（直立）</b></label>
+        <input type="range" id="cTilt" min="60" max="90" step="5" value="90">
+      </div>
+      <div class="group">
+        <label>左右傾斜 <b id="vLean">水平</b></label>
+        <input type="range" id="cLean" min="-5" max="5" step="1" value="0">
+      </div>
+      <div class="group">
+        <label>收集槽數量</label>
+        <div class="seg" id="cSlots">
+          <button data-v="7">7 格</button>
+          <button data-v="9" class="on">9 格</button>
+          <button data-v="11">11 格</button>
+        </div>
+      </div>
+      <div class="group">
+        <label>每次釋放球數 <b id="vBalls">100 顆</b></label>
+        <input type="range" id="cBalls" min="20" max="300" step="20" value="100">
+      </div>
+      <button class="btn ghost mini" style="width:100%" onclick="resetControls()">↺ 還原預設值</button>
+    </div>
+
+    <!-- stage -->
+    <div class="stagebox">
+      <canvas id="simCanvas" width="640" height="720"></canvas>
+      <div class="simbar">
+        <button class="btn primary" id="dropBtn">▼ 釋放小球</button>
+        <button class="btn ghost" id="pauseBtn">⏸ 暫停</button>
+        <button class="btn ghost" id="clearBtn">🗑 清空</button>
+        <span class="pill" id="liveCount">場上：0 ｜ 已落下：0</span>
+      </div>
+    </div>
+
+    <!-- stats -->
+    <div>
+      <div class="statcard">
+        <div class="t">中間集中比例（中央 3 槽 ÷ 總數）</div>
+        <div class="v" id="sCenter">— <small>%</small></div>
+      </div>
+      <div class="statcard">
+        <div class="t">左右偏移（右側% − 左側%）</div>
+        <div class="v" id="sLean">— <small></small></div>
+      </div>
+      <div class="statcard">
+        <div class="t">落點分布長條圖</div>
+        <canvas id="hist" width="300" height="200"></canvas>
+        <div style="font-size:.74rem;color:var(--muted);margin-top:6px">虛線＝理想二項分布（鐘形曲線）</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="note">💡 <strong>怎麼玩：</strong>先用預設值釋放 100 顆球，觀察鐘形分布；再把「左右傾斜」調成右低，看分布如何往右偏；把排列改成「直列對齊」，看看分布是否變得不一樣。每個變因都對應到一個實驗——到<a href="#" onclick="go('experiments');return false">🧪 實驗設計</a>可一鍵套用各組設定。</div>
+</section>
+
+<!-- ============ PRINCIPLE ============ -->
+<section class="page" id="principle">
+  <span class="kicker">科學原理</span>
+  <h2>為什麼會出現「中間多、兩側少」？</h2>
+  <p class="lead">每顆小球經過一排釘子時，就像做一次「往左或往右」的選擇。落到中間的走法很多，落到最邊邊需要連續往同一邊，機會就少。這就是<strong>二項分布</strong>與<strong>鐘形曲線</strong>的由來。</p>
+
+  <div class="spacer"></div>
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>🪜 路徑組合數：巴斯卡三角形</h3>
+      <p style="color:var(--muted);font-size:.92rem">下面每個數字代表「球能用幾種不同走法到達這個位置」。數字越大，球越容易累積在那裡。拖動滑桿看不同排數的結果：</p>
+      <div class="group">
+        <label style="display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem"><span>釘子排數</span> <b id="vProws" style="color:var(--brand2)">8 排</b></label>
+        <input type="range" id="pRows" min="2" max="10" step="1" value="8" style="width:100%">
+      </div>
+      <div class="pascal" id="pascal"></div>
+    </div>
+    <div class="card">
+      <h3>🔔 走法數量 → 鐘形曲線</h3>
+      <p style="color:var(--muted);font-size:.92rem">把最後一排的「走法數量」畫成長條圖，就會看到對稱的鐘形——中間最高、兩側最低。這正是高爾頓板裡，大量小球疊出來的形狀。</p>
+      <canvas id="binChart" width="420" height="280" style="width:100%;background:#0a1120;border:1px solid var(--line);border-radius:10px"></canvas>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="grid cols-3">
+    <div class="card">
+      <h3 style="font-size:1rem">🎯 理想 vs 真實</h3>
+      <p style="color:var(--muted);font-size:.9rem;margin:0">課本上的高爾頓板假設「左右機會相等」，會得到完美鐘形。但真實裝置會受材料、摩擦、釘子位置、釋放方式、板子角度影響，<strong>不一定每次都完美</strong>——這正是本研究要觀察的。</p>
+    </div>
+    <div class="card">
+      <h3 style="font-size:1rem">⚖️ 為何中間最多</h3>
+      <p style="color:var(--muted);font-size:.9rem;margin:0">要落到正中間，可以「左右左右…」很多種交替方式；要落到最左邊，只有「一直往左」一種。走法越多 → 累積越多，所以中央最高。</p>
+    </div>
+    <div class="card">
+      <h3 style="font-size:1rem">📈 重複越多越準</h3>
+      <p style="color:var(--muted);font-size:.9rem;margin:0">球數太少時看不出規律；球數越多，分布越接近理想鐘形。所以實驗才要「每組固定 100 顆、重複至少 3 次」。在<a href="#" onclick="go('sim');return false">模擬器</a>把球數從 20 拉到 300，自己看差別！</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EXPERIMENTS ============ -->
+<section class="page" id="experiments">
+  <span class="kicker">實驗設計 · 共 8 組實驗</span>
+  <h2>四大研究目的 · 八組實驗</h2>
+  <p class="lead">每組實驗都列出目的、假設與變因設計。按 <span class="tag">套用到模擬器 ▶</span> 可把該組設定載入模擬器，立刻動手驗證假設。</p>
+
+  <div class="spacer"></div>
+  <div id="expList"></div>
+
+  <div class="spacer"></div>
+  <div class="note warn">🔒 <strong>所有實驗共同的控制變因：</strong>小球種類（每輪同一批）、小球數量（每次 100 顆）、釋放位置（固定漏斗/釋放器）、釋放高度（同一高度）、釋放方式（一次一顆）、板面材質（同一種）、重複次數（每組至少 3 次）。</div>
+</section>
+
+<!-- ============ DATA ============ -->
+<section class="page" id="data">
+  <span class="kicker">資料記錄與分析</span>
+  <h2>實驗記錄表（自動計算）</h2>
+  <p class="lead">以 9 格收集槽為例，輸入每格小球數量，系統自動算出總數、<strong>中間集中比例</strong>（第 4+5+6 格 ÷ 總數）與<strong>左右偏移</strong>（第 1–4 格 vs 第 6–9 格），並即時畫出長條圖。可直接記錄模擬器或真實實驗的結果。</p>
+
+  <div class="spacer"></div>
+  <div class="grid cols-2" style="grid-template-columns:1.4fr 1fr">
+    <div>
+      <div class="tablewrap">
+        <table id="dataTable">
+          <thead>
+            <tr><th>組別 / 次數</th><th>1格</th><th>2格</th><th>3格</th><th>4格</th><th>5格</th><th>6格</th><th>7格</th><th>8格</th><th>9格</th><th>總數</th><th>中間集中%</th><th>偏移</th></tr>
+          </thead>
+          <tbody id="dataBody"></tbody>
+        </table>
+      </div>
+      <div class="simbar">
+        <button class="btn ghost mini" onclick="addRow()">＋ 新增一列</button>
+        <button class="btn ghost mini" onclick="fillFromSim()">⤵ 帶入模擬器最新結果</button>
+        <button class="btn ghost mini" onclick="clearData()">清空表格</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:1rem">最後一列的分布</h3>
+      <canvas id="dataChart" width="360" height="260" style="width:100%;background:#0a1120;border:1px solid var(--line);border-radius:10px"></canvas>
+      <div class="spacer"></div>
+      <div class="kv">
+        <div class="k">中間集中比例</div><div id="dCenter" class="hl">—</div>
+        <div class="k">左側比例</div><div id="dLeft">—</div>
+        <div class="k">右側比例</div><div id="dRight">—</div>
+        <div class="k">左右差距</div><div id="dDiff">—</div>
+        <div class="k">判讀</div><div id="dRead" style="color:var(--brand2)">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="note">📏 <strong>分析指標說明：</strong>中間集中比例越高，代表小球越集中於中央；左右差距越大，代表分布越偏向一側。把模擬或真實數據填進表格，就能像科展作品一樣比較不同實驗組。</div>
+</section>
+
+<!-- ============ CONCLUSION ============ -->
+<section class="page" id="conclusion">
+  <span class="kicker">預期結果 · 限制 · 延伸</span>
+  <h2>研究結論與延伸</h2>
+
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>🔮 預期結果</h3>
+      <ul class="clean">
+        <li>三角形交錯排列比直列排列更容易形成中間多、兩側少的分布。</li>
+        <li>不對稱排列可能造成小球明顯偏向某一側。</li>
+        <li>釘距過小可能增加卡球機率；過大可能使碰撞次數不足。</li>
+        <li>板面左右傾斜可能造成小球偏向較低的一側。</li>
+        <li>收集槽格數與寬度會影響資料判讀：過少太粗略、過多難記錄。</li>
+        <li>真實高爾頓板受結構、摩擦、角度與釋放方式影響，結果不一定完全符合理想鐘形曲線。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>⚠️ 研究限制與改進方向</h3>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>限制</th><th>可能影響</th><th>改進方式</th></tr></thead>
+          <tbody>
+            <tr><td>手動釋放小球</td><td>初速度不同</td><td>設計固定釋放器</td></tr>
+            <tr><td>釘子位置誤差</td><td>碰撞路徑受影響</td><td>雷切/3D列印定位孔</td></tr>
+            <tr><td>小球大小不一</td><td>摩擦碰撞不同</td><td>同一批同規格小球</td></tr>
+            <tr><td>板子不水平</td><td>落點偏移</td><td>用水平尺校正</td></tr>
+            <tr><td>小球數量不足</td><td>分布不明顯</td><td>每組增至 200 顆</td></tr>
+            <tr><td>計數出錯</td><td>資料誤差</td><td>拍照後再核對</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>🧰 研究工具與材料</h3>
+      <ul class="clean">
+        <li>透明壓克力板或木板（1–3 片）＋外框 → 板體主結構</li>
+        <li>小釘子／木栓／竹籤／螺絲（約 100–200 個）→ 碰撞釘</li>
+        <li>鋼珠或玻璃珠（100–300 顆）→ 實驗小球</li>
+        <li>量角器、直尺、水平尺 → 測角度、間距與水平</li>
+        <li>手機＋腳架 → 錄影與照片紀錄</li>
+        <li>Excel／Google 試算表 → 輸入資料、算比例、製圖</li>
+        <li>Tinkercad／雷切／3D 列印 → 釋放器、收集槽、定位孔</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>📑 建議作品書章節</h3>
+      <div class="grid cols-2" style="gap:6px">
+        <span class="pill">摘要</span><span class="pill">研究動機</span>
+        <span class="pill">研究目的</span><span class="pill">文獻探討</span>
+        <span class="pill">設備與器材</span><span class="pill">方法與步驟</span>
+        <span class="pill">研究結果</span><span class="pill">討論</span>
+        <span class="pill">結論</span><span class="pill">參考文獻</span>
+      </div>
+      <p style="color:var(--muted);font-size:.88rem;margin-top:12px">附錄：原始紀錄表、裝置設計圖、實驗照片、統計圖表。</p>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="card">
+    <h3>📚 參考文獻</h3>
+    <ol class="ref">
+      <li>中華民國第 60 屆中小學科學展覽會作品說明書（Galton Board／高爾頓釘板與彈珠落點分布）。<a href="https://twsf.ntsec.gov.tw/activity/race-1/60/pdf/NPHSF2020-082802.pdf" target="_blank" rel="noopener">連結</a></li>
+      <li>Bayesian Spectacles. A Galton Board Demonstration of Why All Statistical Models Are Misspecified. <a href="https://www.bayesianspectacles.org/a-galton-board-demonstration-of-why-all-statistical-models-are-misspecified/" target="_blank" rel="noopener">連結</a></li>
+      <li>Open Source Physics Singapore. Galton Board Simulation for Mathematics Learning. <a href="https://sg.iwant2study.org/ospsg/index.php/interactive-resources/mathematics/108-probability-and-statistics/613-ejss-model-galtonboardwee" target="_blank" rel="noopener">連結</a></li>
+      <li>Index Fund Advisors. Articles on Probability, Standard Deviation and Galton Board. <a href="https://www.ifa.com/galtonboard/articles" target="_blank" rel="noopener">連結</a></li>
+      <li>教育部《十二年國教課綱──自然科學領域》。<a href="https://edu.law.moe.gov.tw/LawContent.aspx?id=GL001823" target="_blank" rel="noopener">連結</a></li>
+      <li>國立臺灣科學教育館。自然科領域探究與實作課程協作平台。<a href="https://www.ntsec.edu.tw/" target="_blank" rel="noopener">連結</a></li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  高爾頓板互動數位教材 ｜ 物理科 · 國小五六年級 ｜ 力與運動 · 摩擦力 · 資料分析與統計<br>
+  <span style="opacity:.7">本網站為教學模擬，真實實驗結果請以實際裝置量測為準。</span>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
