@@ -399,45 +399,76 @@ function resetControls(){ SIM.reset(); toast('已還原預設值'); }
 (function heroAnim(){
   const cv=$('#heroCanvas'); if(!cv)return;
   const ctx=cv.getContext('2d');
-  function size(){ cv.width=cv.clientWidth; cv.height=cv.clientHeight; }
+  const PAD=14, BINS=11, ROWS=BINS-1;   // ROWS 次左右選擇 → 二項分布(n=10) → 鐘形
   let pegs=[], balls=[], bins=[], W,H, ready=false;
+  let pegTop, pegBot, rowGap, binTop, binW, gap, step;
+
   function build(){
-    size(); W=cv.width; H=cv.height; if(W<10){return;}
-    pegs=[]; const rows=8, gap=W/11;
-    for(let r=0;r<rows;r++){
-      const y=40+r*((H-130)/rows);
-      const off=(r%2)?gap/2:0;
-      for(let i=0;i<10;i++){
-        const x=W/2+(i-4.5)*gap+off;
-        if(x>14&&x<W-14)pegs.push({x,y});
+    cv.width=cv.clientWidth; cv.height=cv.clientHeight;
+    W=cv.width; H=cv.height; if(W<10){ready=false;return;}
+    binTop=H-58; pegTop=30; pegBot=binTop-14;
+    rowGap=(pegBot-pegTop)/ROWS;
+    binW=(W-PAD*2)/BINS; gap=binW; step=gap/2;   // 落點恰好對齊各槽中心
+    // 釘陣（交錯排列，純裝飾）
+    pegs=[];
+    for(let r=0;r<ROWS;r++){
+      const y=pegTop+r*rowGap, off=(r%2)?gap/2:0;
+      for(let i=-1;i<=BINS;i++){
+        const x=W/2+(i-(BINS-1)/2)*gap+off;
+        if(x>PAD+3&&x<W-PAD-3)pegs.push({x,y});
       }
     }
-    bins=new Array(11).fill(0);
+    bins=new Array(BINS).fill(0);
+    balls=[];
     ready=true;
   }
-  function spawn(){ balls.push({x:W/2+(Math.random()-.5)*4,y:8,vx:0,vy:0}); }
+  // 球從中央落下，每經過一排釘子隨機往左或往右半格 → 自然形成鐘形
+  function spawn(){ balls.push({x:W/2, tx:W/2, y:8, vy:0, row:0}); }
+
   let t=0;
   function frame(){
     if(!ready){build(); requestAnimationFrame(frame); return;}
-    t++; if(t%12===0 && balls.length<40) spawn();
+    t++; if(t%7===0 && balls.length<26) spawn();
     ctx.clearRect(0,0,W,H);
-    ctx.fillStyle='#7da2d8';
-    for(const p of pegs){ctx.beginPath();ctx.arc(p.x,p.y,2.4,0,7);ctx.fill();}
-    const binTop=H-70, binW=(W-28)/11;
-    ctx.strokeStyle='#33476e';
-    for(let i=0;i<=11;i++){ctx.beginPath();ctx.moveTo(14+i*binW,binTop);ctx.lineTo(14+i*binW,H-6);ctx.stroke();}
-    // bars
-    ctx.fillStyle='rgba(94,224,200,.5)';
-    const mx=Math.max(1,...bins);
-    for(let i=0;i<11;i++){const bh=(bins[i]/mx)*60;ctx.fillRect(15+i*binW,H-6-bh,binW-2,bh);}
-    for(let i=balls.length-1;i>=0;i--){
-      const b=balls[i]; b.vy+=0.12; b.x+=b.vx; b.y+=b.vy;
-      for(const p of pegs){const dx=b.x-p.x,dy=b.y-p.y; if(dx*dx+dy*dy<36){b.vy*=-0.4;b.vx+=(Math.random()-.5)*1.6;b.y=p.y-6;}}
-      if(b.x<14){b.x=14;b.vx*=-.5;} if(b.x>W-14){b.x=W-14;b.vx*=-.5;}
-      ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(b.x,b.y,3.2,0,7);ctx.fill();
-      if(b.y>binTop){let s=Math.floor((b.x-14)/binW);s=Math.max(0,Math.min(10,s));bins[s]++;balls.splice(i,1);}
+
+    // 釘子
+    ctx.fillStyle='#6f93c9';
+    for(const p of pegs){ctx.beginPath();ctx.arc(p.x,p.y,2.2,0,7);ctx.fill();}
+
+    // 收集槽分隔線
+    ctx.strokeStyle='#2a3a5c'; ctx.lineWidth=1;
+    for(let i=0;i<=BINS;i++){ctx.beginPath();ctx.moveTo(PAD+i*binW,binTop);ctx.lineTo(PAD+i*binW,H-5);ctx.stroke();}
+
+    // 長條（鐘形分布）
+    const mx=Math.max(1,...bins), maxH=(H-5)-binTop-2;
+    for(let i=0;i<BINS;i++){
+      const bh=(bins[i]/mx)*maxH;
+      const x=PAD+i*binW;
+      const g=ctx.createLinearGradient(0,(H-5)-bh,0,H-5);
+      g.addColorStop(0,'#5ee0c8'); g.addColorStop(1,'rgba(94,224,200,.35)');
+      ctx.fillStyle=g; ctx.fillRect(x+1.5,(H-5)-bh,binW-3,bh);
     }
-    if(bins.reduce((a,b)=>a+b,0)>180)bins=bins.map(v=>v*0.6);
+
+    // 球：重力下落＋每排隨機左右半格
+    for(let i=balls.length-1;i>=0;i--){
+      const b=balls[i];
+      b.vy+=0.16; b.y+=b.vy;
+      b.x += (b.tx-b.x)*0.3;                       // 平滑移向目標欄位（zig-zag）
+      const ry=pegTop+b.row*rowGap;
+      if(b.row<ROWS && b.y>=ry){
+        b.tx += (Math.random()<0.5?-1:1)*step;     // 往左或往右半格
+        b.tx = Math.max(PAD+step, Math.min(W-PAD-step, b.tx));
+        b.row++;
+      }
+      ctx.fillStyle='#ffd166';
+      ctx.beginPath(); ctx.arc(b.x,b.y,3.2,0,7); ctx.fill();
+      if(b.y>=binTop){
+        let s=Math.round((b.tx-W/2)/gap)+(BINS-1)/2;
+        s=Math.max(0,Math.min(BINS-1,s));
+        bins[s]++; balls.splice(i,1);
+      }
+    }
+    if(bins.reduce((a,b)=>a+b,0)>260) bins=bins.map(v=>v*0.55);  // 緩慢衰減，持續動畫
     requestAnimationFrame(frame);
   }
   window.addEventListener('resize',()=>{ready=false;});
